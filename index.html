@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#d81f1c">
+<meta name="description" content="Grupos, puntos, desempates y podio para un torneo de 16 jugadores">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Torneo Kart">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Torneo de Kart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0b1030;--card:#18215a;--card2:#1f2a6e;--ink:#fff;--muted:#b4bdf0;--red:#e52521;--yel:#ffd21f;--blu:#1fa5ff;--grn:#35c443;--line:rgba(255,255,255,.13);--A:#e52521;--B:#1fa5ff;--C:#35c443;--D:#ff9f1a;--S:#a855f7;--F:#ffd21f}
+*{box-sizing:border-box}
+html,body{margin:0;color:var(--ink);font-family:Rubik,system-ui,sans-serif;font-size:16px;line-height:1.4}
+body{background:radial-gradient(circle at 15% 0%,#2a3aa8 0,transparent 45%),radial-gradient(circle at 100% 30%,#6b1d7a 0,transparent 40%),repeating-linear-gradient(115deg,rgba(255,255,255,.025) 0 2px,transparent 2px 60px),var(--bg);background-attachment:fixed;min-height:100vh}
+header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,#d81f1c,#a5130f);padding:12px 14px 0;box-shadow:0 4px 0 #000,0 8px 18px rgba(0,0,0,.4);overflow:hidden}
+header::after{content:"";display:block;height:12px;margin:0 -14px;background:repeating-conic-gradient(#111 0 25%,#fff 0 50%) 0 0/12px 12px;animation:flag 1.2s linear infinite}
+@keyframes flag{to{background-position:24px 0}}
+header h1{margin:0 0 10px;font-family:"Russo One",Rubik,sans-serif;font-size:24px;font-style:italic;letter-spacing:.5px;color:var(--yel);text-shadow:2px 2px 0 #000,-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000;display:flex;align-items:baseline;gap:8px;position:relative;z-index:1}
+header h1 span{color:#fff}
+.kart{position:absolute;top:8px;left:-90px;width:70px;animation:drive 9s linear infinite;opacity:.95;z-index:0}
+@keyframes drive{0%{left:-90px}100%{left:110%}}
+.kart .wh{animation:spin .3s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes spin{to{transform:rotate(360deg)}}
+nav{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:10px;position:relative;z-index:1}
+nav::-webkit-scrollbar{display:none}
+nav button{flex:1 0 auto;background:rgba(0,0,0,.25);border:2px solid rgba(0,0,0,.35);color:#fff;padding:8px 14px;font-family:"Russo One",Rubik,sans-serif;font-size:13px;letter-spacing:.4px;border-radius:10px;transform:skewX(-10deg);cursor:pointer;white-space:nowrap;transition:transform .15s,background .15s}
+nav button.on{background:var(--yel);color:#111;border-color:#000;box-shadow:0 3px 0 #000;transform:skewX(-10deg) translateY(-2px)}
+main{max-width:980px;margin:0 auto;padding:18px 12px 70px}
+.grid{display:grid;gap:14px}
+@media(min-width:720px){.grid.two{grid-template-columns:1fr 1fr}}
+.card{position:relative;background:linear-gradient(160deg,var(--card2),var(--card));border:2px solid #000;border-radius:16px;padding:16px 14px 14px;box-shadow:0 5px 0 #000,0 10px 24px rgba(0,0,0,.35);animation:pop .35s ease-out both}
+.card::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;border-radius:14px 14px 0 0;background:var(--c,var(--yel))}
+@keyframes pop{from{transform:translateY(14px) scale(.98);opacity:0}to{transform:none;opacity:1}}
+.card h2{margin:4px 0 4px;font-family:"Russo One",Rubik,sans-serif;font-size:19px;font-style:italic;display:flex;align-items:center;gap:10px}
+.tag{display:inline-flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 8px;border-radius:8px;color:#fff;font-family:"Russo One",Rubik,sans-serif;font-size:17px;font-style:normal;transform:skewX(-10deg);border:2px solid #000;box-shadow:0 3px 0 #000;text-shadow:1px 1px 0 #000}
+.muted{color:var(--muted);font-size:14px}
+.msg{padding:14px;border-radius:12px;background:rgba(31,165,255,.15);border:2px solid var(--blu);font-size:15px}
+.err{background:rgba(229,37,33,.18);border-color:var(--red)}
+table{width:100%;border-collapse:separate;border-spacing:0 6px;margin-top:6px}
+td,th{padding:7px 6px;text-align:left;font-size:15px}
+th{font-size:11px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:1px;padding-bottom:0}
+tbody td{background:rgba(0,0,0,.22)}
+tbody td:first-child{border-radius:10px 0 0 10px}
+tbody td:last-child{border-radius:0 10px 10px 0}
+td.pos{width:44px}
+td.pts{width:92px;text-align:right}
+td.name{font-weight:600}
+.pb{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-family:"Russo One",Rubik,sans-serif;font-size:14px;background:#2c3a8a;border:2px solid #000;color:#fff}
+.pb.p1{background:linear-gradient(#ffe36b,#e0a800);color:#111}
+.pb.p2{background:linear-gradient(#f2f2f2,#a9b0b8);color:#111}
+.pb.p3{background:linear-gradient(#f0a26b,#a8551f)}
+tr.q td{background:rgba(53,196,67,.2)}
+tr.q td:first-child{box-shadow:inset 4px 0 0 var(--grn)}
+.badge{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;padding:2px 7px;border-radius:6px;background:var(--D);color:#111;margin-left:6px;vertical-align:middle;border:1px solid #000}
+.badge.ok{background:var(--grn);color:#fff;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.12)}}
+input[type=number],input[type=text]{width:100%;padding:9px 10px;border:2px solid #000;border-radius:10px;background:#0e1440;color:#fff;font-family:Rubik,sans-serif;font-size:16px}
+input[type=number]{text-align:right;font-family:"Russo One",Rubik,sans-serif;font-size:18px;color:var(--yel)}
+input::placeholder{color:#6d78b8}
+input:focus{outline:3px solid var(--yel);outline-offset:1px}
+input:disabled{background:rgba(0,0,0,.25);color:#fff;border-color:transparent}
+.names{display:grid;gap:8px;grid-template-columns:1fr}
+@media(min-width:560px){.names{grid-template-columns:1fr 1fr}}
+.names label{display:flex;align-items:center;gap:8px}
+.names label b{flex:0 0 30px;height:30px;display:flex;align-items:center;justify-content:center;border-radius:8px;background:var(--blu);border:2px solid #000;font-family:"Russo One",Rubik,sans-serif;font-size:13px;transform:skewX(-10deg)}
+.btn{display:inline-block;border:2px solid #000;border-radius:12px;padding:11px 18px;font-family:"Russo One",Rubik,sans-serif;font-size:15px;letter-spacing:.3px;cursor:pointer;background:linear-gradient(#ffe45c,#ffbf00);color:#111;box-shadow:0 4px 0 #000;transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 #000}
+.btn.sec{background:linear-gradient(#4ab8ff,#1786d6);color:#fff;text-shadow:1px 1px 0 #000}
+.btn.warn{background:linear-gradient(#ff4d4a,#c4120f);color:#fff;text-shadow:1px 1px 0 #000}
+.btn.big{font-size:18px;padding:14px 22px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.tie{margin-top:10px;padding:13px;border-radius:12px;background:#1a1440;border:3px solid transparent;background-clip:padding-box;position:relative}
+.tie::before{content:"";position:absolute;inset:-3px;border-radius:14px;z-index:-1;background:repeating-linear-gradient(45deg,var(--yel) 0 10px,#111 10px 20px)}
+.tie b{font-family:"Russo One",Rubik,sans-serif;color:var(--yel)}
+.tie p{margin:4px 0 10px;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid #000;background:#fff;color:#111;border-radius:20px;padding:8px 14px;font-family:Rubik,sans-serif;font-weight:600;font-size:14px;cursor:pointer;box-shadow:0 3px 0 #000}
+.chip.done{background:var(--grn);color:#fff}
+.chip i{font-style:normal;font-weight:800;margin-right:4px}
+.choice{display:grid;gap:12px;margin-top:12px}
+@media(min-width:620px){.choice{grid-template-columns:1fr 1fr}}
+.choice button{text-align:left;background:rgba(0,0,0,.25);border:2px solid #000;border-radius:14px;padding:16px;cursor:pointer;color:#fff;font-family:Rubik,sans-serif;font-size:14px;box-shadow:0 4px 0 #000;transition:transform .12s}
+.choice button:hover{transform:translateY(-3px)}
+.choice button b{display:block;font-family:"Russo One",Rubik,sans-serif;font-size:18px;margin-bottom:6px;color:var(--yel)}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:8px;margin:22px 0 8px}
+.pod{flex:1;max-width:150px;text-align:center}
+.pod .n{font-weight:800;font-size:15px;margin-bottom:6px;word-break:break-word;animation:pop .5s .6s both}
+.pod .b{border:2px solid #000;border-radius:10px 10px 0 0;color:#111;font-family:"Russo One",Rubik,sans-serif;font-size:30px;display:flex;align-items:flex-start;justify-content:center;padding-top:8px;transform-origin:bottom;animation:rise .7s cubic-bezier(.2,1.4,.5,1) both}
+.p1 .b{height:130px;background:linear-gradient(#ffe36b,#e0a800);animation-delay:.3s}.p2 .b{height:95px;background:linear-gradient(#f2f2f2,#a9b0b8);animation-delay:.15s}.p3 .b{height:70px;background:linear-gradient(#f0a26b,#a8551f)}
+@keyframes rise{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.p1 .n{font-size:18px;color:var(--yel)}
+.crown{font-size:26px;display:block;animation:bob 1.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+.fourth{text-align:center;color:var(--muted);font-size:14px}
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:15}
+.confetti i{position:absolute;top:-20px;width:9px;height:14px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+ul.rules{margin:6px 0 0;padding-left:20px}
+ul.rules li{margin:5px 0;font-size:15px}
+ul.rules li::marker{color:var(--yel)}
+.qual{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}
+.qual div{background:rgba(0,0,0,.25);border:2px solid #000;border-left:6px solid var(--c);border-radius:10px;padding:8px 10px;font-weight:600;font-size:14px}
+.qual small{color:var(--muted);display:block;font-size:12px;font-weight:400}
+.modal{position:fixed;inset:0;background:rgba(5,8,25,.7);display:flex;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal .card{max-width:420px;width:100%}
+.save{font-family:Rubik,sans-serif;font-style:normal;font-size:11px;color:#ffd6d5;font-weight:400;text-shadow:none;margin-left:auto}
+.lights{position:fixed;inset:0;z-index:30;background:rgba(5,8,25,.85);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.lights .box{display:flex;gap:14px;padding:16px 20px;background:#111;border:3px solid #000;border-radius:18px;box-shadow:0 6px 0 #000}
+.lights .l{width:54px;height:54px;border-radius:50%;background:#333;border:3px solid #000;transition:background .1s,box-shadow .1s}
+.lights .l.r{background:var(--red);box-shadow:0 0 24px var(--red)}
+.lights .l.g{background:var(--grn);box-shadow:0 0 24px var(--grn)}
+.lights .go{font-family:"Russo One",Rubik,sans-serif;font-size:46px;font-style:italic;color:var(--yel);text-shadow:3px 3px 0 #000;min-height:56px}
+.empty{text-align:center;padding:28px 16px}
+.empty svg{width:110px;display:block;margin:0 auto 10px;animation:bob 1.6s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+<svg class="kart" viewBox="0 0 80 40" aria-hidden="true"><path d="M8 26 L14 16 H34 L40 10 H52 L56 18 H70 Q76 18 76 24 V28 H8Z" fill="#ffd21f" stroke="#000" stroke-width="2.5"/><circle cx="46" cy="9" r="7" fill="#1fa5ff" stroke="#000" stroke-width="2.5"/><rect x="43" y="6" width="9" height="4" rx="2" fill="#fff" stroke="#000" stroke-width="1.5"/><g class="wh"><circle cx="20" cy="30" r="8" fill="#222" stroke="#000" stroke-width="2.5"/><path d="M20 24v12M14 30h12" stroke="#888" stroke-width="2"/></g><g class="wh" style="transform-origin:62px 30px"><circle cx="62" cy="30" r="8" fill="#222" stroke="#000" stroke-width="2.5"/><path d="M62 24v12M56 30h12" stroke="#888" stroke-width="2"/></g><path d="M2 18h8M0 23h6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+<h1>TORNEO <span>KART</span> <span class="save" id="saved"></span></h1>
+<nav id="tabs"></nav>
+</header>
+<main id="app"></main>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+<div id="modal"></div>
+<script>
+const KEY='torneo_kart_v1';
+const GL=['A','B','C','D'];
+const TABS=[['jugadores','Jugadores'],['grupos','Grupos'],['fase','Fase final'],['final','Gran Final'],['reglas','Reglas']];
+let S=load()||fresh();
+let err='';let lastChamp='';
+
+function fresh(){return{names:Array(16).fill(''),groups:null,scores:{},tb:{},format:null,view:'jugadores'}}
+function load(){try{const r=localStorage.getItem(KEY);if(!r)return null;const d=JSON.parse(r);return valid(d)?d:null}catch(e){return null}}
+function valid(d){return d&&Array.isArray(d.names)&&d.names.length===16&&typeof d.scores==='object'&&typeof d.tb==='object'}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));const t=new Date();document.getElementById('saved').textContent='Guardado '+t.toLocaleTimeString('es-MX',{hour:'2-digit',minute:'2-digit'})}catch(e){document.getElementById('saved').textContent='No se pudo guardar'}}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function nm(id){return esc(S.names[id]||('Jugador '+(id+1)))}
+function rnd(n){if(window.crypto&&crypto.getRandomValues){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}return Math.floor(Math.random()*n)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function groupOf(id){return GL.find(g=>S.groups[g].includes(id))}
+function score(key,id){const v=(S.scores[key]||{})[id];return typeof v==='number'?v:null}
+function hasScores(key){return Object.values(S.scores[key]||{}).some(v=>typeof v==='number')}
+function anyScores(){return Object.keys(S.scores).some(hasScores)}
+
+function rank(key,ids,cuts,ptsOf){
+  ptsOf=ptsOf||(id=>score(key,id));
+  const list=ids.map(id=>({id,p:ptsOf(id),tb:false}));
+  const complete=list.every(x=>x.p!==null);
+  list.sort((a,b)=>(b.p??-1)-(a.p??-1));
+  const pending=[];
+  if(complete){
+    let i=0;
+    while(i<list.length){
+      let j=i;
+      while(j+1<list.length&&list[j+1].p===list[i].p)j++;
+      if(j>i&&cuts.some(c=>c>i&&c<=j)){
+        const cl=list.slice(i,j+1);
+        const sig=cl.map(x=>x.id).sort((a,b)=>a-b).join('-');
+        const ord=((S.tb[key]||{})[sig])||[];
+        if(ord.length>=cl.length-1){
+          const full=ord.slice();
+          cl.forEach(x=>{if(!full.includes(x.id))full.push(x.id)});
+          cl.sort((a,b)=>full.indexOf(a.id)-full.indexOf(b.id));
+          cl.forEach(x=>x.tb=true);
+          list.splice(i,cl.length,...cl);
+        }else{
+          pending.push({sig,ids:cl.map(x=>x.id),p:list[i].p,ord,from:i+1,to:j+1});
+        }
+      }
+      i=j+1;
+    }
+  }
+  list.forEach((x,k)=>x.pos=k+1);
+  return{key,list,complete,pending,ready:complete&&pending.length===0,cuts};
+}
+
+function compute(){
+  const C={G:{},groupsReady:false,Q:{},finalists:null};
+  if(!S.groups)return C;
+  GL.forEach(g=>C.G[g]=rank(g,S.groups[g],[2]));
+  C.groupsReady=GL.every(g=>C.G[g].ready);
+  if(!C.groupsReady)return C;
+  GL.forEach(g=>C.Q[g]=[C.G[g].list[0].id,C.G[g].list[1].id]);
+  if(S.format==='semis'){
+    C.SF1ids=[C.Q.A[0],C.Q.B[1],C.Q.C[0],C.Q.D[1]];
+    C.SF2ids=[C.Q.B[0],C.Q.A[1],C.Q.D[0],C.Q.C[1]];
+    C.SF1=rank('SF1',C.SF1ids,[2]);
+    C.SF2=rank('SF2',C.SF2ids,[2]);
+    if(C.SF1.ready&&C.SF2.ready)C.finalists=[C.SF1.list[0].id,C.SF1.list[1].id,C.SF2.list[0].id,C.SF2.list[1].id];
+  }else if(S.format==='direct'){
+    const q8=GL.flatMap(g=>C.Q[g]);
+    C.DIR=rank('DIR',q8,[4],id=>score(groupOf(id),id));
+    if(C.DIR.ready)C.finalists=C.DIR.list.slice(0,4).map(x=>x.id);
+  }
+  if(C.finalists)C.F=rank('F',C.finalists,[1,2,3]);
+  return C;
+}
+
+function tieBlock(R,editable){
+  return R.pending.map(t=>{
+    const range=t.from===t.to?'':`(lugares ${t.from} a ${t.to})`;
+    const chips=t.ids.map(id=>{
+      const k=t.ord.indexOf(id);
+      return k>=0?`<button class="chip done" disabled><i>${k+1}°</i>${nm(id)}</button>`:`<button class="chip" data-act="tb" data-key="${R.key}" data-sig="${t.sig}" data-id="${id}" ${editable?'':'disabled'}>${nm(id)}</button>`;
+    }).join('');
+    return `<div class="tie"><b>Empate a ${t.p} puntos ${range}</b><p>Jueguen una carrera de desempate a 1 sola vuelta. Toquen a los jugadores en el orden en que llegaron a la meta.</p><div class="chips">${chips}</div>${t.ord.length?`<div class="row"><button class="btn sec" data-act="tbclear" data-key="${R.key}" data-sig="${t.sig}">Reiniciar este desempate</button></div>`:''}</div>`;
+  }).join('');
+}
+
+function table(R,opts){
+  const{editable,adv,pointsLabel}=opts;
+  const rows=R.list.map(x=>{
+    const q=R.ready&&x.pos<=adv;
+    const inp=editable?`<input type="number" inputmode="numeric" min="0" step="1" data-score="${R.key}" data-id="${x.id}" value="${x.p??''}" aria-label="Puntos de ${nm(x.id)}">`:`<b>${x.p??'-'}</b>`;
+    return `<tr class="${q?'q':''}"><td class="pos">${R.complete?`<span class="pb p${x.pos}">${x.pos}</span>`:'<span class="pb">-</span>'}</td><td class="name">${nm(x.id)}${x.tb?'<span class="badge">desempate</span>':''}${q?'<span class="badge ok">pasa</span>':''}</td><td class="pts">${inp}</td></tr>`;
+  }).join('');
+  const hasTb=Object.keys(S.tb[R.key]||{}).length>0;
+  return `<table><thead><tr><th>#</th><th>Jugador</th><th style="text-align:right">${pointsLabel||'Puntos'}</th></tr></thead><tbody>${rows}</tbody></table>${tieBlock(R,true)}${hasTb&&R.pending.length===0&&editable!==null?`<div class="row"><button class="btn sec" data-act="tbreset" data-key="${R.key}">Corregir desempates</button></div>`:''}`;
+}
+
+function empty(t){return `<div class="card empty" style="--c:var(--blu)"><svg viewBox="0 0 80 40"><path d="M8 26 L14 16 H34 L40 10 H52 L56 18 H70 Q76 18 76 24 V28 H8Z" fill="#e52521" stroke="#000" stroke-width="2.5"/><circle cx="46" cy="9" r="7" fill="#ffd21f" stroke="#000" stroke-width="2.5"/><circle cx="20" cy="30" r="8" fill="#222" stroke="#000" stroke-width="2.5"/><circle cx="62" cy="30" r="8" fill="#222" stroke="#000" stroke-width="2.5"/></svg><p>${t}</p></div>`}
+
+function confetti(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const box=document.createElement('div');box.className='confetti';
+  const cols=['#e52521','#ffd21f','#1fa5ff','#35c443','#fff','#a855f7'];
+  for(let i=0;i<70;i++){const p=document.createElement('i');p.style.left=Math.random()*100+'vw';p.style.background=cols[i%cols.length];p.style.animationDuration=(2+Math.random()*2.5)+'s';p.style.animationDelay=(Math.random()*.8)+'s';p.style.borderRadius=i%3?'2px':'50%';box.appendChild(p)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),5500);
+}
+
+function lights(done){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+  const o=document.createElement('div');o.className='lights';
+  o.innerHTML='<div class="box"><div class="l"></div><div class="l"></div><div class="l"></div></div><div class="go"></div>';
+  document.body.appendChild(o);
+  const L=o.querySelectorAll('.l');
+  [0,1,2].forEach(i=>setTimeout(()=>L[i].classList.add('r'),400+i*550));
+  setTimeout(()=>{L.forEach(l=>{l.classList.remove('r');l.classList.add('g')});o.querySelector('.go').textContent='¡ARRANCAN!'},400+3*550);
+  setTimeout(()=>{o.remove();done()},400+3*550+800);
+}
+
+function vJugadores(){
+  const locked=!!S.groups;
+  const inputs=S.names.map((n,i)=>`<label><b>${i+1}</b><input type="text" maxlength="24" data-name="${i}" value="${esc(n)}" placeholder="Nombre del jugador ${i+1}" autocomplete="off"></label>`).join('');
+  let actions;
+  if(!locked){
+    actions=`<div class="row"><button class="btn big" data-act="draw">Sortear grupos al azar</button></div>`;
+  }else{
+    actions=`<div class="row"><button class="btn sec" data-act="redraw" ${anyScores()?'disabled':''}>Volver a sortear</button></div>${anyScores()?'<p class="muted">Ya hay puntos capturados, por eso ya no se puede volver a sortear. Los nombres sí se pueden corregir.</p>':''}`;
+  }
+  return `<div class="grid">
+  <div class="card"><h2>Participantes (16)</h2><p class="muted">${locked?'Los grupos ya se sortearon. Puedes corregir algún nombre mal escrito.':'Escribe los 16 nombres y luego sortea los grupos.'}</p>
+  ${err?`<div class="msg err">${esc(err)}</div>`:''}
+  <div class="names" style="margin-top:10px">${inputs}</div>${actions}</div>
+  <div class="card"><h2>Respaldo del torneo</h2><p class="muted">Todo se guarda solo en este navegador. Si van a cambiar de teléfono o borrar datos, descarguen un respaldo primero.</p>
+  <div class="row"><button class="btn sec" data-act="export">Descargar respaldo</button><button class="btn sec" data-act="import">Cargar respaldo</button><button class="btn warn" data-act="reset">Nuevo torneo</button></div></div></div>`;
+}
+
+function vGrupos(C){
+  if(!S.groups)return empty('Primero escribe los 16 jugadores y sortea los grupos en la pestaña Jugadores.');
+  const locked=!!S.format;
+  const cards=GL.map(g=>`<div class="card" style="--c:var(--${g})"><h2><span class="tag" style="background:var(--${g})">${g}</span>Grupo ${g}</h2><p class="muted">Puntos totales del Gran Premio de 4 carreras. Pasan los 2 primeros.</p>${table(C.G[g],{editable:!locked,adv:2,pointsLabel:'Puntos'})}</div>`).join('');
+  return `${locked?`<div class="msg" style="margin-bottom:12px">La fase de grupos está cerrada porque ya se eligió el formato de la fase final. <button class="btn sec" style="margin-top:8px" data-act="reopenGroups">Reabrir grupos</button></div>`:''}<div class="grid two">${cards}</div>`;
+}
+
+function qualList(C){
+  return `<div class="qual">${GL.map(g=>C.Q[g].map((id,k)=>`<div style="--c:var(--${g})"><small>${k+1}° Grupo ${g} · ${score(g,id)} pts</small>${nm(id)}</div>`).join('')).join('')}</div>`;
+}
+
+function vFase(C){
+  if(!S.groups)return empty('Todavía no hay grupos.');
+  if(!C.groupsReady)return empty('Captura los puntos de los 4 grupos y resuelvan los desempates para ver a los 8 clasificados.');
+  let h=`<div class="card"><h2>Clasificados (8)</h2>${qualList(C)}</div>`;
+  if(!S.format){
+    h+=`<div class="card" style="margin-top:12px"><h2>Formato de la fase final</h2><p class="muted">Elijan según el tiempo que tengan.</p><div class="choice">
+    <button data-act="format" data-v="semis"><b>2 semifinales</b>Semifinal 1: 1°A, 2°B, 1°C, 2°D. Semifinal 2: 1°B, 2°A, 1°D, 2°C. Pasan los 2 mejores de cada una a la Gran Final.</button>
+    <button data-act="format" data-v="direct"><b>Pase directo</b>Los 4 con más puntos de la fase de grupos pasan directo a la Gran Final. Solo es justo si todos los grupos jugaron con la misma configuración.</button></div></div>`;
+    return h;
+  }
+  if(S.format==='semis'){
+    const lockSF=hasScores('F');
+    h+=`<div class="grid two" style="margin-top:12px">
+    <div class="card" style="--c:var(--S)"><h2><span class="tag" style="background:var(--S)">S1</span>Semifinal 1</h2><p class="muted">4 carreras. Pasan los 2 primeros.</p>${table(C.SF1,{editable:!lockSF,adv:2})}</div>
+    <div class="card" style="--c:var(--S)"><h2><span class="tag" style="background:var(--S)">S2</span>Semifinal 2</h2><p class="muted">4 carreras. Pasan los 2 primeros.</p>${table(C.SF2,{editable:!lockSF,adv:2})}</div></div>`;
+    if(lockSF)h+=`<div class="msg" style="margin-top:12px">Las semifinales están cerradas porque ya hay puntos en la Gran Final. <button class="btn sec" style="margin-top:8px" data-act="reopenSF">Reabrir semifinales</button></div>`;
+  }else{
+    h+=`<div class="card" style="margin-top:12px;--c:var(--S)"><h2><span class="tag" style="background:var(--S)">Top</span>Tabla general de clasificados</h2><p class="muted">Puntos de la fase de grupos. Pasan los 4 primeros.</p>${table(C.DIR,{editable:false,adv:4,pointsLabel:'Puntos'})}</div>`;
+  }
+  h+=`<div class="row"><button class="btn sec" data-act="reopenGroups">Cambiar formato</button></div>`;
+  return h;
+}
+
+function vFinal(C){
+  if(!C.finalists)return empty('La Gran Final aparece cuando estén definidos los 4 finalistas.');
+  let h=`<div class="card" style="--c:var(--F)"><h2><span class="tag" style="background:var(--F);color:#111;text-shadow:none">F</span>Gran Final</h2><p class="muted">4 carreras. Si hay empate en cualquier lugar del podio se juega una carrera de desempate a 1 vuelta.</p>${table(C.F,{editable:true,adv:0})}</div>`;
+  if(C.F.ready){
+    const L=C.F.list;
+    h+=`<div class="card" style="margin-top:12px;--c:var(--grn)"><h2>Podio</h2><div class="podium">
+    <div class="pod p2"><div class="n">${nm(L[1].id)}</div><div class="b">2</div></div>
+    <div class="pod p1"><div class="n"><span class="crown">&#9819;</span>${nm(L[0].id)}</div><div class="b">1</div></div>
+    <div class="pod p3"><div class="n">${nm(L[2].id)}</div><div class="b">3</div></div></div>
+    <p class="fourth">4° lugar: ${nm(L[3].id)}</p></div>`;
+  }
+  return h;
+}
+
+function vReglas(){
+  return `<div class="grid">
+  <div class="card"><h2>Formato (16 jugadores)</h2><ul class="rules">
+  <li>4 grupos de 4 jugadores (A, B, C y D), sorteados al azar.</li>
+  <li>Cada grupo juega 4 carreras en pantalla dividida de 4 jugadores.</li>
+  <li>Pasan los 2 mejores de cada grupo según los puntos acumulados (8 jugadores).</li>
+  <li>Fase final: 2 semifinales de 4 jugadores, o pasan directo los 4 mejores según el tiempo disponible.</li>
+  <li>Gran Final de 4 carreras entre los 4 finalistas para definir el podio.</li></ul></div>
+  <div class="card"><h2>Configuración de cada partida</h2><ul class="rules">
+  <li>Modo: Carrera VS</li><li>Cilindrada: 150cc</li><li>Objetos: Normales</li><li>Vehículos y personajes: libres</li><li>4 carreras por fase</li></ul></div>
+  <div class="card"><h2>Puntos y desempates</h2><ul class="rules">
+  <li>Los puntos los da el juego al terminar las 4 carreras; aquí se captura el total de cada jugador.</li>
+  <li>Si hay empate en puntos para pasar de ronda, se juega una carrera de desempate a 1 sola vuelta.</li></ul></div></div>`;
+}
+
+function render(){
+  const a=document.activeElement;let sel=null,caret=null;
+  if(a&&a.dataset){
+    if(a.dataset.score)sel=`[data-score="${a.dataset.score}"][data-id="${a.dataset.id}"]`;
+    else if(a.dataset.name!==undefined){sel=`[data-name="${a.dataset.name}"]`;caret=a.selectionStart}
+  }
+  const C=compute();
+  document.getElementById('tabs').innerHTML=TABS.map(([v,t])=>`<button class="${S.view===v?'on':''}" data-act="tab" data-v="${v}">${t}</button>`).join('');
+  const V={jugadores:vJugadores,grupos:vGrupos,fase:vFase,final:vFinal,reglas:vReglas}[S.view]||vJugadores;
+  document.getElementById('app').innerHTML=V(C);
+  const champ=S.view==='final'&&C.F&&C.F.ready?C.F.list.map(x=>x.id).join('-'):'';
+  if(champ&&champ!==lastChamp)confetti();
+  lastChamp=champ;
+  if(sel){const n=document.querySelector(sel);if(n){n.focus();if(caret!==null&&n.setSelectionRange){try{n.setSelectionRange(caret,caret)}catch(e){}}}}
+}
+
+function ask(text,yesLabel,onYes){
+  const m=document.getElementById('modal');
+  m.innerHTML=`<div class="modal"><div class="card"><p style="margin-top:0">${text}</p><div class="row"><button class="btn warn" id="mYes">${yesLabel}</button><button class="btn sec" id="mNo">Cancelar</button></div></div></div>`;
+  document.getElementById('mNo').onclick=()=>m.innerHTML='';
+  document.getElementById('mYes').onclick=()=>{m.innerHTML='';onYes()};
+}
+
+function clearLater(keys){keys.forEach(k=>{delete S.scores[k];delete S.tb[k]})}
+
+function draw(){
+  const names=S.names.map(n=>n.trim());
+  if(names.some(n=>!n)){err='Faltan nombres. Deben ser 16 jugadores.';render();return}
+  const low=names.map(n=>n.toLowerCase());
+  const dup=low.find((n,i)=>low.indexOf(n)!==i);
+  if(dup){err='Hay nombres repetidos: '+names[low.indexOf(dup)]+'. Agrega una inicial o apodo para distinguirlos.';render();return}
+  err='';S.names=names;
+  const ids=shuffle([...Array(16).keys()]);
+  S.groups={A:ids.slice(0,4),B:ids.slice(4,8),C:ids.slice(8,12),D:ids.slice(12,16)};
+  S.scores={};S.tb={};S.format=null;
+  save();lights(()=>{S.view='grupos';save();render();window.scrollTo(0,0)});
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-act]');if(!t)return;
+  const act=t.dataset.act;
+  if(act==='tab'){S.view=t.dataset.v;err='';save();render();window.scrollTo(0,0);return}
+  if(act==='draw'){draw();return}
+  if(act==='redraw'){ask('Se van a sortear los grupos otra vez.','Sortear de nuevo',draw);return}
+  if(act==='tb'){
+    const k=t.dataset.key,sig=t.dataset.sig,id=+t.dataset.id;
+    S.tb[k]=S.tb[k]||{};S.tb[k][sig]=S.tb[k][sig]||[];
+    if(!S.tb[k][sig].includes(id))S.tb[k][sig].push(id);
+    save();render();return;
+  }
+  if(act==='tbclear'){const k=t.dataset.key;if(S.tb[k])delete S.tb[k][t.dataset.sig];save();render();return}
+  if(act==='tbreset'){ask('Se borran los desempates de esta tabla para volver a capturarlos.','Borrar desempates',()=>{delete S.tb[t.dataset.key];save();render()});return}
+  if(act==='format'){S.format=t.dataset.v;clearLater(['SF1','SF2','DIR','F']);save();render();return}
+  if(act==='reopenGroups'){ask('Se reabre la fase de grupos y se borra todo lo capturado en semifinales y Gran Final.','Reabrir',()=>{S.format=null;clearLater(['SF1','SF2','DIR','F']);S.view='grupos';save();render()});return}
+  if(act==='reopenSF'){ask('Se reabren las semifinales y se borran los puntos de la Gran Final.','Reabrir',()=>{clearLater(['F']);save();render()});return}
+  if(act==='export'){
+    const blob=new Blob([JSON.stringify(S,null,1)],{type:'application/json'});
+    const u=URL.createObjectURL(blob);const l=document.createElement('a');
+    const d=new Date();l.href=u;l.download=`torneo-respaldo-${d.getFullYear()}${String(d.getMonth()+1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}-${String(d.getHours()).padStart(2,'0')}${String(d.getMinutes()).padStart(2,'0')}.json`;
+    document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);return;
+  }
+  if(act==='import'){document.getElementById('importFile').click();return}
+  if(act==='reset'){ask('Se borra todo el torneo de este dispositivo. Si lo quieres conservar, descarga un respaldo antes.','Borrar todo',()=>{S=fresh();err='';save();render()});return}
+});
+
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.name!==undefined){S.names[+t.dataset.name]=t.value;save();return}
+  if(t.dataset.score){
+    const k=t.dataset.score,id=+t.dataset.id;
+    S.scores[k]=S.scores[k]||{};
+    if(t.value===''){delete S.scores[k][id]}else{const v=parseInt(t.value,10);if(!isNaN(v))S.scores[k][id]=Math.max(0,v)}
+    save();
+  }
+});
+
+document.addEventListener('focusout',e=>{
+  const t=e.target;
+  if(!t.dataset||!t.dataset.score)return;
+  const k=t.dataset.score;
+  setTimeout(()=>{const a=document.activeElement;if(a&&a.dataset&&a.dataset.score===k)return;render()},0);
+});
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&e.target.dataset&&(e.target.dataset.score||e.target.dataset.name!==undefined)){
+    const all=[...document.querySelectorAll('[data-score]:not(:disabled),[data-name]')];
+    const i=all.indexOf(e.target);
+    if(i>=0&&i<all.length-1){e.preventDefault();all[i+1].focus()}else{e.target.blur()}
+  }
+});
+
+document.getElementById('importFile').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{const d=JSON.parse(r.result);if(!valid(d))throw 0;S=d;err='';save();render()}catch(x){err='Ese archivo no es un respaldo válido del torneo.';S.view='jugadores';render()}e.target.value=''};
+  r.readAsText(f);
+});
+
+render();
+
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+  window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{})});
+}
+</script>
+</body>
+</invoke>
